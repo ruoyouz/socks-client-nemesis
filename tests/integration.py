@@ -1,5 +1,7 @@
-"""Run as root in a fresh Linux network namespace with a disposable cwd.
-Place the controller at build/proxy and the tunnel at bin/tunnel.
+"""Test TCP and UDP forwarding in an isolated Linux network namespace.
+
+Run as root in a fresh network namespace and a temporary working directory
+containing build/proxy and bin/tunnel. The test changes network routes.
 """
 import os
 import socket

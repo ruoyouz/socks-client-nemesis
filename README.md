@@ -1,50 +1,49 @@
 # SOCKS5 Client for NEMESIS
 
-Do you want to connect your head-unit to your phone's hotspot but your carrier blocks tethering or limits the speed/has a data cap? Look no further because this SOCKS5 client package for NEMESIS routes your vehicle's internet traffic through a SOCKS5 proxy running on your phone, so your carrier will only see regular traffic from your phone, bypassing those restrictions seamlessly.
+Route TCP and UDP traffic from a Hyundai Gen5W head unit through a SOCKS5 server on your phone or another reachable device. The default server is `172.20.10.1:9876`.
 
-## Install from USB
+**The head unit can connect directly when the proxy is unavailable.** The service retries automatically, but it does not block traffic while reconnecting.
 
-1. Extract **network.socks5-usb.zip** to the root of a FAT32 or exFAT USB drive. Alternatively, copy the contents of the **usb** directory. The drive should contain **NEMESIS.data** and **packages/network.socks5.zip**. Leave the inner ZIP intact.
+## Requirements
+
+- An Android Gen5W head unit with NEMESIS installed. The kernel must support TUN, dual-stack sockets, `SO_MARK` and policy routing.
+- A trusted SOCKS5 server with an IPv4 address and no authentication. DNS and other UDP traffic require `UDP ASSOCIATE` support. SOCKS5 adds no encryption.
+- If you use a phone hotspot, choose an app that accepts SOCKS5 connections from other devices. On iOS, see [ios-socks-server](https://github.com/nneonneo/ios-socks-server) and [Surge 6](https://apps.apple.com/us/app/surge-6/id1442620678).
+
+## Install and connect
+
+1. Download `NEMESIS.data` and `network.socks5.zip` from the [rolling prerelease](https://github.com/ruoyouz/socks-client-nemesis/releases/tag/rolling). Copy both files to the root of a FAT32 or exFAT USB drive. Leave the ZIP intact.
 2. With the vehicle parked and Android running, insert the drive and confirm installation in NEMESIS.
-3. Connect the head unit to the network serving the proxy. Open **My Packages → SOCKS5 Proxy → Launch**.
-4. Tap **Connect** for **172.20.10.1:9876**. For another server, tap the address or port and type on the keypad. Typing replaces the selected field. DEL removes one character. **Use default** restores the default fields. **Connect** saves and applies them.
-5. Check **Connected**, then test a new request and confirm it appears at your proxy. The status confirms a SOCKS5 greeting and tunnel startup. It cannot verify the server's external connectivity or UDP support.
+3. Start the SOCKS5 server and connect the head unit to its network.
+4. Open **My Packages → SOCKS5 Proxy → Launch**. Tap the address or port to edit it with the keypad. **Use default** restores `172.20.10.1:9876`.
+5. Tap **Connect** to save the settings and start routing. Once **Connected** appears, make a new request from the head unit and check the server log.
 
-The initial state is off. The saved server and enabled state survive reboot. **Turn off** stops routing and clears automatic connection on boot. Reinstalling or updating via NEMESIS removes the previous package directory and resets settings.
+The proxy starts off on first install. The address, port and connection preference survive reboots. **Turn off** stops the tunnel and disables automatic reconnection. Updating or reinstalling the package resets the settings.
 
-## Network behavior
+## Routing and troubleshooting
 
-- Use a trusted, reachable IPv4 SOCKS5 **server** accepting connections without authentication. SOCKS5 adds no encryption. The proxy can observe destinations and unencrypted content. 
-  - for iPhone users, may I suggest [this repo](https://github.com/nneonneo/ios-socks-server) paired with either Pythonista or a free Python IDE? Surge 6 (paid) and some other apps should also work but I haven't tried.
-  - plenty of options for Android. Just make sure it's a **server** and not a client.
-- Loopback, the unit's own addresses, link-local traffic, broadcast, multicast and the proxy transport stay outside the tunnel. SOCKS5 cannot relay arbitrary IP protocols such as ICMP. Existing connections, interface-bound apps and higher-priority platform routes may behave differently. Private network routing can affect wireless projection or local services.
-- This is fail-open. Traffic can go direct at startup, between connections and after failure. The service checks the SOCKS5 greeting before setup and roughly every 15 seconds thereafter. On a failed check or tunnel exit it restores ordinary routing and retries after 10 seconds. There is no kill switch.
-- The root service requires TUN, dual-stack sockets, SO_MARK and policy routing. It uses a temporary nmsocks0 interface, IP addresses 198.18.0.1 and fd91:54:198::1, table 198, priority 109 and mark bit 0x20000000. It refuses to overwrite an occupied table or priority. No stock files, default routes, Android proxy settings or firewall chains are replaced.
+The tunnel includes private networks, which can affect wireless projection and other local services. Loopback, the head unit's own addresses, link-local traffic, broadcast, multicast and the proxy connection stay outside the tunnel. Existing connections and apps bound to a specific interface may bypass it. SOCKS5 cannot relay ICMP.
 
-## Troubleshooting and removal
+The service checks the proxy about every 15 seconds. If a check fails or the tunnel exits, it restores direct routing and retries after 10 seconds.
 
-If the app reports **Proxy unavailable**, check network reachability, address, port and authentication. For **Tunnel failed** or **Service unavailable**, open NEMESIS Manager's service logs for **network.socks5/proxy**. Firmware kernel support and SELinux policy can affect operation. The package does not change SELinux.
+| Symptom | What to check |
+| --- | --- |
+| **Proxy unavailable** | Check the server address, port, hotspot access and authentication settings. |
+| **Connected**, but sites fail to load | The SOCKS5 handshake succeeded and the tunnel started. Check the server's internet access and UDP relay for DNS. |
+| **Tunnel failed** or **Service unavailable** | Open the `network.socks5/proxy` log in NEMESIS Manager. Check kernel support, SELinux permissions and routing conflicts. The service needs routing table 198 and rule priority 109. |
 
-For immediate recovery, tap **Turn off** or stop the service in NEMESIS. Use **My Packages → SOCKS5 Proxy → Uninstall** to remove the APK, daemon and stored configuration. The CLI equivalents are below.
+From a head-unit shell, use `nemesis service status network.socks5/proxy` to check the service and `nemesis log service network.socks5/proxy` to read its log.
 
-```sh
-nemesis service status network.socks5/proxy
-nemesis log service network.socks5/proxy
-nemesis service stop network.socks5/proxy
-nemesis uninstall network.socks5
-```
+To remove the app, service and settings, choose **My Packages → SOCKS5 Proxy → Uninstall**.
 
-## Build and verify
+## Build from source
 
-The supplied ZIPs are ready to install. To rebuild on Intel macOS, put the NEMESIS source checkout beside this folder or set NEMESIS_SOURCE to its NEMESIS Source directory. Use Go 1.23 or later, a JDK with Java 8 release support, GNU make as gmake, Xcode command-line tools, Python 3, OpenSSL, curl, tar, zip and unzip. Put the JDK bin directory on PATH. Run from this folder.
+Supported hosts are x86-64 Linux and Intel macOS. Install Go 1.23+, a JDK with Java 8 release support, GNU Make, Python 3, OpenSSL, curl, shasum, tar with xz support, zip and unzip. On macOS, install GNU Make as `gmake`.
 
 ```sh
-./fetch.sh
-./build-engine.sh
-./build-controller.sh
-./build-app.sh
-./package.sh
-./verify.sh
+./build.sh
 ```
 
-The fetch script verifies pinned downloads. The APK uses a locally generated signing key kept in build/local.p12 with build/local.pass. Keep both private and retain them for later builds. Only the package directory goes into the NEMESIS ZIP.
+The first build downloads the toolchain and dependencies. The script tests the controller, builds the ARMv7 binaries, signs the APK and verifies the package. Both installation files appear in `out/`. Run `./build.sh verify` to check an existing build.
+
+Local builds reuse the signing key in `build/local.p12` and its password in `build/local.pass`. Keep both private and back them up before clearing `build/`.

@@ -1,13 +1,9 @@
-# Downloaded toolchains, dependencies, compiler caches and test builds
+# Build workspace and installation files
 /build/
+/out/
 /.cache/
 /.zig-cache/
 /zig-out/
-
-# Generated NEMESIS payload and USB bundles
-/package/bin/
-/package/app/
-/package/NOTICE.txt
 *.zip
 
 # Android and native build outputs
