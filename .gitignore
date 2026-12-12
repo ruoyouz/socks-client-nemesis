@@ -1,0 +1,44 @@
+# Downloaded toolchains, dependencies, compiler caches and test builds
+/build/
+/.cache/
+/.zig-cache/
+/zig-out/
+
+# Generated NEMESIS payload and USB bundles
+/package/bin/
+/package/app/
+/package/NOTICE.txt
+*.zip
+
+# Android and native build outputs
+*.apk
+*.idsig
+*.dex
+*.class
+*.o
+*.a
+*.test
+/native/service
+
+# Local signing credentials
+*.p12
+*.jks
+*.keystore
+*.pass
+local.properties
+
+# Python test caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Editor and OS metadata
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+._*
+*.log

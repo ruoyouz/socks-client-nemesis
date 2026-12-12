@@ -1,0 +1,25 @@
+[nemesis]
+version=1.2
+id=network.socks5
+name=SOCKS5 Proxy
+type=application,service
+package-version=1.0.0
+short-desc="Route head-unit TCP and UDP through a SOCKS5 proxy."
+detailed-desc="Set the server in the app. Starts off. Requires TUN, policy routing and a no-auth SOCKS5 server with UDP support for DNS and other datagrams. Uses direct networking when disconnected."
+os=*S5W_M*
+models=any
+postinstall=svc/install.sh
+preuninstall=svc/remove.sh
+
+[app.0]
+kind=apk
+path=app/Proxy.apk
+package=org.nemesis.socksproxy
+component=org.nemesis.socksproxy/.MainActivity
+
+[service.0]
+name=proxy
+kind=sh
+path=svc/start.sh
+uid=root
+mode=restart

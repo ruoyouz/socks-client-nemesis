@@ -1,0 +1,16 @@
+// NEMESIS passes a nonpersistent Android TUN on fd 3 and trusted YAML on stdin.
+#include <unistd.h>
+#include "hev-main.h"
+
+int main(void) {
+    unsigned char config[1024];
+    int len = 0;
+    while (len < sizeof(config)) {
+        int n = read(STDIN_FILENO, config + len, sizeof(config) - len);
+        if (n < 0) return 2;
+        if (!n) break;
+        len += n;
+    }
+    if (!len || len == sizeof(config)) return 2;
+    return hev_socks5_tunnel_main_from_str(config, len, 3) != 0;
+}
